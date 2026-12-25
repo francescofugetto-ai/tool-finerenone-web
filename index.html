@@ -709,7 +709,7 @@ function indHf(s){
 }
 /* lo prende per lo scompenso, che oggi non dà sintomi: la ESC 2026 fa proseguire la terapia (I C), come il Tool FMT */
 function senzaSintomi(s, x, r){
-  if (s.hf === "asi" && s.perche === "hf" && x.a.k !== "si") r.note.push(["", "<strong>Oggi senza sintomi:</strong> se sono passati con la cura si prosegue, alla massima dose tollerata " + cor("I", "C") + pg("ESC 2026 scompenso, Rec. Table 5, p. 37") + ". Se non ne ha mai avuti, per lo scompenso non c'era un'indicazione, perché la scheda lo vuole sintomatico" + rcp("4.1, p. 3") + ": decide chi lo segue."]);
+  if (s.hf === "asi" && (s.perche === "hf" || s.perche === "due") && x.a.k !== "si") r.note.push(["", "<strong>Oggi senza sintomi:</strong> se sono passati con la cura si prosegue, alla massima dose tollerata " + cor("I", "C") + pg("ESC 2026 scompenso, Rec. Table 5, p. 37") + ". Se non ne ha mai avuti, per lo scompenso non c'era un'indicazione, perché la scheda lo vuole sintomatico" + rcp("4.1, p. 3") + ": decide chi lo segue."]);
 }
 /* quale schema vale: per chi inizia dalle indicazioni, per chi lo prende da perché lo prende, corretto da ciò che si vede oggi */
 function quale(s, x){
@@ -875,7 +875,7 @@ function fuoriTipo2(s, x){
 }
 function lvefBassa(s, x){
   var r = ris("k4", "No: con LVEF sotto 40% serve lo steroideo", "Non si inizia: con LVEF sotto 40% l'MRA è spironolattone o eplerenone", "Nella LVEF ridotta il finerenone non è stato studiato" + pg("ESC 2023, p. 4089") + "; gli MRA provati sono i due steroidei, classe " + cor("I", "A") + pg("ESC 2026 scompenso, Rec. Table 5, p. 37") + ". I due tipi non si sommano" + rcp("4.4, p. 8") + ".");
-  if (x.o.eg !== null && x.o.eg < 30) r.note.push(["stop", "<strong>eGFR " + eg(x.o.eg) + ", sotto 30:</strong> per lo steroideo la ESC 2026 vuole almeno 30" + pg("cuore e rene, Rec. Table 15, p. 39") + ". Decide lo specialista."]);
+  if (x.o.eg !== null && x.o.eg < 30) r.note.push(["stop", "<strong>eGFR " + eg(x.o.eg) + ", sotto 30:</strong> per lo steroideo la ESC 2026 vuole almeno 30" + pg("cuore e rene, Rec. Table 15, p. 39") + ", e l'eplerenone la sua scheda lo controindica" + pg("scheda tecnica dell'eplerenone, 4.3") + ". Per lo spironolattone decide lo specialista."]);
   else r.note.push(["", "Con malattia renale lo steroideo vuole un eGFR di almeno 30 " + cor("I", "A") + pg("ESC 2026 cuore e rene, Rec. Table 15, p. 39") + ". Dosi e potassio dello steroideo: Tool FMT."]);
   return r;
 }
@@ -893,7 +893,12 @@ function inizio(s, x){
   if (x.h.k === "bassa") return lvefBassa(s, x);
   c = contraddizioni(s);
   if (c.length) return ris("kx", "Dati in contraddizione", "Dati in contraddizione: correggere prima", maiusc(c.join("; ")) + ".");
-  if ((!rip || s.msosp === "altro") && x.a.k === "no" && x.h.k === "no") return ris("k3", "Nessuna indicazione oggi", "Oggi non c'è un'indicazione", "Rene: " + x.a.no + pg("scheda tecnica 4.1, p. 3 · ESC 2026 cuore e rene, p. 31") + ". Scompenso: " + x.h.no + ". UACR ed eGFR si rifanno ogni anno.");
+  if ((!rip || s.msosp === "altro") && x.a.k === "no" && x.h.k === "no") {
+    r = ris("k3", "Nessuna indicazione oggi", "Oggi non c'è un'indicazione", "Rene: " + x.a.no + pg("scheda tecnica 4.1, p. 3 · ESC 2026 cuore e rene, p. 31") + ". Scompenso: " + x.h.no + ". UACR ed eGFR si rifanno ogni anno.");
+    /* fermato per un altro motivo e oggi senza sintomi: il Tool FMT lo dice con la stessa riga */
+    if (rip && s.hf === "asi" && s.perche === "hf") r.note.push(["", "<strong>Se lo prendeva per lo scompenso e i sintomi sono passati con la cura</strong> la ESC 2026 fa proseguire la terapia " + cor("I", "C") + pg("scompenso, Rec. Table 5, p. 37") + ": se riprenderlo lo <strong>decide chi segue lo scompenso</strong>."]);
+    return r;
+  }
   /* 2 · ciò che si può sistemare prima */
   p = prima(s, x); m = manca(s, x);
   if (p.length) {
