@@ -875,9 +875,13 @@ function fuoriTipo2(s, x){
 }
 function lvefBassa(s, x){
   var r = ris("k4", "No: con LVEF sotto 40% serve lo steroideo", "Non si inizia: con LVEF sotto 40% l'MRA è spironolattone o eplerenone", "Nella LVEF ridotta il finerenone non è stato studiato" + pg("ESC 2023, p. 4089") + "; gli MRA provati sono i due steroidei, classe " + cor("I", "A") + pg("ESC 2026 scompenso, Rec. Table 5, p. 37") + ". I due tipi non si sommano" + rcp("4.4, p. 8") + ".");
-  if (x.o.eg !== null && x.o.eg < 30) r.note.push(["stop", "<strong>eGFR " + eg(x.o.eg) + ", sotto 30:</strong> per lo steroideo la ESC 2026 vuole almeno 30" + pg("cuore e rene, Rec. Table 15, p. 39") + ", e l'eplerenone la sua scheda lo controindica" + pg("scheda tecnica dell'eplerenone, 4.3") + ". Per lo spironolattone decide lo specialista."]);
+  if (x.o.eg !== null && x.o.eg < 30) r.note.push(["stop", "<strong>eGFR " + eg(x.o.eg) + ", sotto 30:</strong> per lo steroideo la ESC 2026 vuole almeno 30" + pg("cuore e rene, Rec. Table 15, p. 39") + ", e le schede tecniche controindicano sia lo spironolattone sia l'eplerenone" + pg("schede tecniche, 4.3") + ". Decide lo specialista."]);
   else r.note.push(["", "Con malattia renale lo steroideo vuole un eGFR di almeno 30 " + cor("I", "A") + pg("ESC 2026 cuore e rene, Rec. Table 15, p. 39") + ". Dosi e potassio dello steroideo: Tool FMT."]);
   return r;
+}
+/* prende anche uno steroideo: fermare o non iniziare il finerenone non vuol dire che l'altro possa restare */
+function steroideo30(r, s, x){
+  if (s.mra && x.o.eg !== null && x.o.eg < 30) r.note.push(["stop", "<strong>eGFR " + eg(x.o.eg) + ", sotto 30:</strong> le schede tecniche controindicano anche lo spironolattone e l'eplerenone" + pg("schede tecniche, 4.3") + ". Lo steroideo che prende lo rivede subito lo specialista."]);
 }
 function inizio(s, x){
   var rip = s.uso === "sosp", verbo = rip ? "riprende" : "inizia", r, no = [], cen = [], i, p, m, c, mg, sc = x.q.sch, t60;
@@ -886,7 +890,7 @@ function inizio(s, x){
   /* 1 · ciò che lo vieta da solo, anche se manca il resto */
   if (no.length) {
     r = ris("k4", rip ? "Non si riprende" : "Non si inizia", "Non si " + verbo + ": " + unisci(no), no[0].t);
-    aggiungi(r, no.slice(1), "stop"); aggiungi(r, cen, "stop"); aggiungi(r, prima(s, x), "");
+    aggiungi(r, no.slice(1), "stop"); aggiungi(r, cen, "stop"); aggiungi(r, prima(s, x), ""); steroideo30(r, s, x);
     return r;
   }
   if (s.dm && s.dm !== "t2") return fuoriTipo2(s, x);
@@ -959,7 +963,7 @@ function inCorso(s, x){
   /* 1 · fermare */
   if (no.length) {
     r = ris("k4", "Sospendere", "Sospendere il finerenone: " + unisci(no), no[0].t);
-    aggiungi(r, no.slice(1), "stop"); aggiungi(r, uno, "stop"); aggiungi(r, cen, "stop");
+    aggiungi(r, no.slice(1), "stop"); aggiungi(r, uno, "stop"); aggiungi(r, cen, "stop"); steroideo30(r, s, x);
     r.fermo = z && z.a === "stop" ? "k" : s.acuta ? "acuta" : "altro";
     if (z && z.a === "stop") cause(r, s);
     return r;
@@ -967,7 +971,8 @@ function inCorso(s, x){
   if (uno.length) {
     r = ris("k4", "Non insieme", "Non insieme a " + campo(uno, "b").join(" né a ") + ": uno dei due si ferma", uno[0].t);
     aggiungi(r, uno.slice(1), "stop"); aggiungi(r, cen, "stop");
-    if (s.mra) r.note.push(["", x.h.k === "bassa" ? "<strong>LVEF sotto 40%: resta lo steroideo</strong> " + cor("I", "A") + pg("ESC 2026 scompenso, p. 37") + ", e si ferma il finerenone." : "Quale tenere dipende dal motivo: per lo scompenso con LVEF sotto 50% lo steroideo" + pg("ESC 2026 scompenso, pp. 16, 37") + "; per il rene con albuminuria il finerenone" + pg("ESC 2026 cuore e rene, p. 31") + "."]);
+    if (s.mra && x.o.eg !== null && x.o.eg < 30) r.note.push(["stop", "<strong>eGFR " + eg(x.o.eg) + ", sotto 30:</strong> le schede tecniche controindicano sia lo spironolattone sia l'eplerenone" + pg("schede tecniche, 4.3") + (x.h.k === "bassa" ? ", e con LVEF sotto 40% il finerenone non è indicato" + rcp("4.1, p. 3") : "") + ". Che cosa tenere lo decide subito lo specialista."]);
+    else if (s.mra) r.note.push(["", x.h.k === "bassa" ? "<strong>LVEF sotto 40%: resta lo steroideo</strong> " + cor("I", "A") + pg("ESC 2026 scompenso, p. 37") + ", e si ferma il finerenone." : "Quale tenere dipende dal motivo: per lo scompenso con LVEF sotto 50% lo steroideo" + pg("ESC 2026 scompenso, pp. 16, 37") + "; per il rene con albuminuria il finerenone" + pg("ESC 2026 cuore e rene, p. 31") + "."]);
     if (z && z.a === "giu") r.note.push(["stop", "Intanto il potassio è " + ks(k) + ": la scala dice di " + diAzione(z) + "."]);
     if (senza) r.note.push(["stop", "Intanto il potassio è " + ks(k) + ". " + senza]);
     if (grande) r.note.push(["stop", caloGrande(calo)]);
@@ -996,7 +1001,7 @@ function inCorso(s, x){
   }
   if (c.length) { r = ris("kx", "Dati in contraddizione", "Dati in contraddizione: correggere prima", maiusc(c.join("; ")) + "."); aggiungi(r, cen, "stop"); return r; }
   if (x.h.k === "bassa") {
-    r = ris("k2", "Va rivisto: LVEF sotto 40%", "Va rivisto con lo specialista: la LVEF è sotto 40%", "Sotto 40% la scheda non dà l'indicazione per lo scompenso" + rcp("4.1, p. 3") + " e gli MRA provati sono i due steroidei " + cor("I", "A") + pg("ESC 2026 scompenso, p. 37") + ". I due tipi non si sommano: si sceglie quale tenere.");
+    r = ris("k2", "Va rivisto: LVEF sotto 40%", "Va rivisto con lo specialista: la LVEF è sotto 40%", "Sotto 40% la scheda non dà l'indicazione per lo scompenso" + rcp("4.1, p. 3") + " e gli MRA provati sono i due steroidei " + cor("I", "A") + pg("ESC 2026 scompenso, p. 37") + ". I due tipi non si sommano: si sceglie quale tenere." + (x.o.eg !== null && x.o.eg < 30 ? " Con " + "eGFR " + eg(x.o.eg) + ", però, le schede tecniche controindicano i due steroidei" + pg("schede tecniche, 4.3") + ": decide lo specialista." : ""));
     intanto(r, s, z, dose, calo);
     aggiungi(r, cen, "stop");
     return r;
